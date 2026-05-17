@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👾 Hungry Monster Café</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:'Comic Sans MS', Arial, sans-serif;
+  background:url('background.gif') center/cover no-repeat fixed;
+  min-height:100vh;
+  padding:1vh 1vw;
+}
+.panel{
+  width:96vw;
+  max-width:1400px;
+  min-height:94vh;
+  margin:2vh auto;
+  background:rgba(255,255,255,.68);
+  backdrop-filter:blur(10px);
+  border-radius:30px;
+  padding:20px;
+  box-shadow:0 20px 50px rgba(0,0,0,.25);
+}
+.hidden{display:none}
+h1{
+  text-align:center;
+  color:#6a1b9a;
+  font-size:3rem;
+  margin:10px 0;
+}
+.subtitle{text-align:center;font-size:1.2rem}
+.center{text-align:center}
+.btn{
+  background:linear-gradient(45deg,#ff9800,#ff5722);
+  color:#fff;border:none;padding:15px 30px;border-radius:50px;
+  font-size:1.2rem;font-weight:bold;cursor:pointer;margin:10px;
+  box-shadow:0 8px 20px rgba(0,0,0,.2);
+}
+.btn:hover{transform:scale(1.05)}
+#header{
+  display:flex;justify-content:space-between;flex-wrap:wrap;
+  gap:10px;font-weight:bold;font-size:1.1rem;margin-bottom:15px;
+}
+.progress{
+  height:20px;background:#ddd;border-radius:10px;overflow:hidden;margin-bottom:20px;
+}
+.progress-bar{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#4caf50,#8bc34a);
+  transition:.4s;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(220px,1fr) minmax(520px,2.4fr) minmax(220px,1fr);
+  gap:24px;
+  align-items:end;
+  min-height:560px;
+}
+.character{
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:center;
+}
+.character img{
+  width:100%;
+  max-width:320px;
+  max-height:360px;
+  object-fit:contain;
+}
+.character h3{margin-top:10px;color:#4a148c}
+.bubble{
+  background:#fff;
+  border-radius:25px;
+  padding:30px;
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+}
+#monsterOrder{
+  font-size:1.2rem;
+  font-weight:bold;
+  color:#d32f2f;
+  margin-bottom:10px;
+}
+#foods{
+  font-size:1.8rem;
+  text-align:center;
+  margin-bottom:15px;
+}
+#question{
+  font-size:1.35rem;
+  font-weight:bold;
+  margin-bottom:20px;
+}
+.option{
+  display:block;width:100%;text-align:left;
+  margin:8px 0;padding:14px;border:2px solid #ddd;
+  border-radius:15px;background:#fff;cursor:pointer;font-size:1rem;
+}
+.option:hover{background:#f3e5f5;border-color:#9c27b0}
+.correct{background:#c8e6c9!important;border-color:#4caf50!important}
+.incorrect{background:#ffcdd2!important;border-color:#f44336!important}
+#feedback{
+  margin-top:15px;
+  min-height:30px;
+  font-weight:bold;
+  font-size:1.1rem;
+}
+#timer{
+  font-size:1.1rem;
+  color:#e65100;
+}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;min-height:auto}
+  h1{font-size:2rem}
+}
+</style>
+</head>
+<body>
+<div class="panel">
+
+<!-- INICIO -->
+<section id="start">
+  <h1>👾 Hungry Monster Café 🍔</h1>
+  <p class="subtitle">Responde correctamente y alimenta al monstruo con deliciosos platillos.</p>
+  <div class="center">
+    <img src="clerk.png" alt="Cajero" style="max-width:280px;width:80%;">
+    <br>
+    <button class="btn" onclick="startGame()">🎮 Entra, por favor</button>
+  </div>
+</section>
+
+<!-- JUEGO -->
+<section id="game" class="hidden">
+  <div id="header">
+    <div>⭐ Puntaje: <span id="score">0</span></div>
+    <div>❤️ Vidas: <span id="lives">3</span></div>
+    <div>🏆 Nivel: <span id="level">Easy</span></div>
+    <div>⏱️ <span id="timer">20</span> s</div>
+    <div>❓ <span id="counter">1</span>/<span id="total">0</span></div>
+  </div>
+
+  <div class="progress"><div class="progress-bar" id="bar"></div></div>
+
+  <div class="layout">
+    <div class="character">
+      <img src="monster.png" alt="Monstruo">
+      <h3>👾 Cliente Monstruo</h3>
+    </div>
+
+    <div class="bubble">
+      <div id="monsterOrder">¡Quiero estos 3 alimentos!</div>
+      <div id="foods"></div>
+      <div id="question"></div>
+      <div id="options"></div>
+      <div id="feedback"></div>
+    </div>
+
+    <div class="character">
+      <img src="clerk.png" alt="Cajero">
+      <h3>🧑‍🍳 Cajero Amable</h3>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTADO -->
+<section id="result" class="hidden">
+  <h1>🎉 Juego Terminado</h1>
+  <p class="subtitle" id="finalMessage"></p>
+  <div class="center">
+    <button class="btn" onclick="location.reload()">🔄 Jugar nuevamente</button>
+  </div>
+</section>
+
+</div>
+
+<script>
+// =================== SONIDOS ===================
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function tone(freq, dur, type='sine', vol=0.08){
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.value = vol;
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+function startSound(){ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,0.15,'triangle'),i*120)); }
+function okSound(){ tone(880,0.12,'square'); setTimeout(()=>tone(1175,0.18,'square'),100); }
+function badSound(){ tone(220,0.18,'sawtooth'); setTimeout(()=>tone(180,0.22,'sawtooth'),120); }
+function winSound(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.2,'triangle'),i*130)); }
+function loseSound(){ [392,311,262].forEach((f,i)=>setTimeout(()=>tone(f,0.25,'sawtooth'),i*180)); }
+
+// Música de fondo suave
+let musicInterval;
+function startMusic(){
+  const notes = [523,659,784,659];
+  let i = 0;
+  musicInterval = setInterval(()=>{
+    tone(notes[i % notes.length], 0.18, 'triangle', 0.03);
+    i++;
+  }, 600);
+}
+function stopMusic(){
+  if(musicInterval) clearInterval(musicInterval);
+}
+
+// =================== DATOS ===================
+const foods = ['🍕','🍔','🌮','🍟','🍩','🍎','🍉','🍰','🍪','🥪'];
+
+const questions = [
+  {level:'Easy', q:'¿Qué estrategia utiliza puntos, niveles e insignias?', o:['Gamificación','Debate','Exposición','Dictado'], a:0},
+  {level:'Easy', q:'¿Quién es el protagonista del aprendizaje?', o:['Docente','Director','Estudiante','Padre'], a:2},
+  {level:'Easy', q:'¿Qué combina clases presenciales y virtuales?', o:['B-learning','Jigsaw','Mapa mental','Taller'], a:0},
+  {level:'Easy', q:'¿Qué metodología invierte la enseñanza tradicional?', o:['Aula invertida','Gamificación','Role play','Seminario'], a:0},
+
+  {level:'Medium', q:'¿Qué fomenta el aprendizaje colaborativo?', o:['Trabajo aislado','Construcción conjunta del conocimiento','Memorización','Competencia'], a:1},
+  {level:'Medium', q:'¿Qué ocurre antes de la clase en el aula invertida?', o:['Examen','Estudio en casa','Premiación','Debate'], a:1},
+  {level:'Medium', q:'¿Qué analiza el estudio de casos?', o:['Situaciones reales','Canciones','Solo fórmulas','Poemas'], a:0},
+
+  {level:'Hard', q:'¿Cuál es el rol del docente en metodologías activas?', o:['Único expositor','Guía y facilitador','Espectador','Supervisor'], a:1},
+  {level:'Hard', q:'¿Qué beneficio principal tiene la gamificación?', o:['Reduce participación','Aumenta motivación y compromiso','Elimina evaluación','Evita colaboración'], a:1},
+  {level:'Hard', q:'¿Qué se busca con las metodologías activas?', o:['Aprendizaje significativo y competencias','Solo aprobar exámenes','Reducir participación','Evitar tecnología'], a:0}
+];
+
+let current = 0;
+let score = 0;
+let lives = 3;
+let time = 20;
+let timerInterval;
+
+// =================== FUNCIONES ===================
+function randomFoods(){
+  let arr = [];
+  while(arr.length < 3){
+    const f = foods[Math.floor(Math.random() * foods.length)];
+    if(!arr.includes(f)) arr.push(f);
+  }
+  return arr.join(' ');
+}
+
+function startGame(){
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  startSound();
+  startMusic();
+
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  document.getElementById('total').textContent = questions.length;
+  showQuestion();
+}
+
+function showQuestion(){
+  const q = questions[current];
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('level').textContent = q.level;
+  document.getElementById('counter').textContent = current + 1;
+  document.getElementById('foods').textContent = randomFoods();
+  document.getElementById('feedback').textContent = '';
+
+  const options = document.getElementById('options');
+  options.innerHTML = '';
+
+  q.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(i, btn);
+    options.appendChild(btn);
+  });
+
+  updateHeader();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  time = 20;
+  document.getElementById('timer').textContent = time;
+
+  timerInterval = setInterval(() => {
+    time--;
+    document.getElementById('timer').textContent = time;
+    if(time <= 0){
+      clearInterval(timerInterval);
+      lives--;
+      badSound();
+      document.getElementById('feedback').textContent = '⏰ ¡Tiempo agotado!';
+      updateHeader();
+      setTimeout(nextQuestion, 1500);
+    }
+  }, 1000);
+}
+
+function checkAnswer(selected, btn){
+  clearInterval(timerInterval);
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.option');
+  buttons.forEach(b => b.disabled = true);
+
+  if(selected === q.a){
+    btn.classList.add('correct');
+    score += 10;
+    okSound();
+    document.getElementById('feedback').textContent = '✅ ¡Correcto! El monstruo está feliz.';
+  } else {
+    btn.classList.add('incorrect');
+    buttons[q.a].classList.add('correct');
+    lives--;
+    badSound();
+    document.getElementById('feedback').textContent = '❌ ¡Respuesta incorrecta!';
+  }
+
+  updateHeader();
+  setTimeout(nextQuestion, 1800);
+}
+
+function nextQuestion(){
+  if(lives <= 0){
+    endGame(false);
+    return;
+  }
+
+  current++;
+  if(current >= questions.length){
+    endGame(true);
+  } else {
+    showQuestion();
+  }
+}
+
+function updateHeader(){
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('bar').style.width = (current / questions.length) * 100 + '%';
+}
+
+function endGame(completed){
+  clearInterval(timerInterval);
+  stopMusic();
+
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+
+  let msg = '';
+
+  if(!completed){
+    loseSound();
+    msg = `😵 Te quedaste sin vidas.<br><br>⭐ Puntaje final: <strong>${score}</strong>`;
+  } else if(score >= 90){
+    winSound();
+    msg = `🏆 ¡Excelente! Eres un maestro de la gamificación.<br><br>⭐ Puntaje final: <strong>${score}</strong>`;
+  } else {
+    winSound();
+    msg = `👏 ¡Muy bien! Has alimentado al monstruo.<br><br>⭐ Puntaje final: <strong>${score}</strong>`;
+  }
+
+  document.getElementById('finalMessage').innerHTML = msg;
+}
+</script>
+</body>
+</html>
